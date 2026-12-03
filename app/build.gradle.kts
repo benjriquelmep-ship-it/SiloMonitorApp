@@ -11,7 +11,7 @@ plugins {
     jacoco
 }
 
-// La API key de Google Maps se lee desde local.properties (MAPS_API_KEY=...), nunca se sube al repo
+// La API key de Google Maps y la firma del APK se leen desde local.properties, nunca se suben al repo
 val localProperties = Properties().apply {
     val archivo = rootProject.file("local.properties")
     if (archivo.exists()) archivo.inputStream().use { load(it) }
@@ -47,12 +47,28 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    signingConfigs {
+        create("release") {
+            val rutaKeystore = localProperties.getProperty("STORE_FILE")
+            if (!rutaKeystore.isNullOrBlank()) {
+                storeFile = file(rutaKeystore)
+                storePassword = localProperties.getProperty("STORE_PASSWORD", "")
+                keyAlias = localProperties.getProperty("KEY_ALIAS", "")
+                keyPassword = localProperties.getProperty("KEY_PASSWORD", "")
+            }
+        }
+    }
+
     buildTypes {
         debug {
             // Genera el reporte de cobertura de las pruebas unitarias (tarea createDebugUnitTestCoverageReport)
             enableUnitTestCoverage = true
         }
         release {
+            val rutaKeystore = localProperties.getProperty("STORE_FILE")
+            if (!rutaKeystore.isNullOrBlank()) {
+                signingConfig = signingConfigs.getByName("release")
+            }
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),

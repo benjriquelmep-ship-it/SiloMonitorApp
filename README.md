@@ -254,27 +254,26 @@ El reporte de cobertura mide la **lógica** (ViewModels, repositorios, dominio, 
 
 ---
 
-## 📦 APK firmado
+### 📦 APK firmado
 
-<!-- Completar cuando se genere el APK firmado -->
-1. Android Studio → **Build → Generate Signed App Bundle / APK… → APK**.
-2. Crear la llave (`Create new…`): archivo `.jks`, contraseña, alias y datos del certificado.
-3. Elegir la variante **release** y finalizar. El APK queda en `app/release/app-release.apk`.
+1. Se creó la llave de firma digital (`silomonitor-release.jks`, alias `silomonitor_key`) desde Android Studio (**Build → Generate Signed App Bundle / APK…**) y se resguardó fuera del repositorio (`C:\Users\benja\silomonitor-release.jks`).
+2. Se configuró `signingConfigs` (`release`) en `app/build.gradle.kts` leyendo la ruta y credenciales (`STORE_FILE`, `STORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`) desde `local.properties`.
+3. Se compiló el ejecutable firmado con `./gradlew assembleRelease` y se dejó disponible en **`app/release/app-release.apk`**.
 
-> El archivo `.jks` y sus contraseñas **no** se suben al repositorio.
+> Por seguridad, tanto `local.properties` como los archivos `*.jks` y `*.keystore` están excluidos en `.gitignore` y **no** se suben al repositorio.
 
 Captura del APK firmado y del archivo `.jks`:
 
-<!-- ![APK firmado](docs/apk-firmado.png) -->
+![APK firmado](docs/apk-firmado.png)
 
 ---
 
 ## 📋 Planificación (Trello) y control de versiones
 
-* **Tablero Trello:** <!-- pegar aquí el enlace al tablero -->
+* **Tablero Trello:** [PEGAR AQUÍ EL ENLACE AL TABLERO TRELLO]
 * **GitHub:** trabajo por ramas (`feature/*`, `test/*`, `docs/*`) integradas a `master` mediante Pull Requests.
 
 | Integrante | Responsabilidades principales |
 |---|---|
-| Benjamín Riquelme | <!-- completar --> |
+| Benjamín Riquelme | Arquitectura base MVVM, persistencia local con Room (offline-first) y respaldo en Firebase Firestore, microservicio `ms-silos` (Spring Boot + MySQL) y consumo con Retrofit, recursos nativos (escáner QR con CameraX/ML Kit, cámara de evidencia, Google Maps + GPS y notificaciones), pantallas principales y exportación de reportes PDF/CSV, pruebas unitarias e instrumentadas (Compose UI), configuración de firma digital en Gradle y generación del APK firmado |
 | Aileen Oyaneder | Consumo de la API externa Open-Meteo con Retrofit, microservicio `ms-solicitudes`, integración de la app con `ms-solicitudes` (offline-first), pruebas unitarias y cobertura JaCoCo, documentación (README) |
