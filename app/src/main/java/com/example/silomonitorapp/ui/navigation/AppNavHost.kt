@@ -31,6 +31,7 @@ import com.example.silomonitorapp.ui.model.EstadoSolicitud
 import com.example.silomonitorapp.ui.screens.DashboardScreen
 import com.example.silomonitorapp.ui.screens.MapaSilosScreen
 import com.example.silomonitorapp.ui.screens.MovimientoFormScreen
+import com.example.silomonitorapp.ui.screens.PerfilScreen
 import com.example.silomonitorapp.ui.screens.QrScannerScreen
 import com.example.silomonitorapp.domain.Usuario
 import com.example.silomonitorapp.ui.model.DatosSilo
@@ -56,6 +57,7 @@ object Rutas {
     const val FORMULARIO_SILO = "silo_form?$ARG_SILO_ID={$ARG_SILO_ID}"
     const val SOLICITUDES = "solicitudes"
     const val DASHBOARD = "dashboard"
+    const val PERFIL = "perfil"
 
     fun detalle(siloId: String) = "detalle/$siloId"
     fun movimiento(siloId: String) = "movimiento/$siloId"
@@ -74,6 +76,8 @@ fun AppNavHost(
     viewModel: SiloViewModel,
     usuario: Usuario,
     onCerrarSesion: () -> Unit,
+    // Guarda los cambios del perfil; devuelve el error o null si se guardó.
+    onActualizarPerfil: suspend (nombre: String, claveActual: String, nuevaClave: String?) -> String? = { _, _, _ -> null },
     navController: NavHostController = rememberNavController(),
 ) {
     val context = LocalContext.current
@@ -131,6 +135,16 @@ fun AppNavHost(
                 solicitudesPendientes = pendientes,
                 sincronizando = sincronizando,
                 onSincronizar = { viewModel.sincronizar() },
+                onAbrirPerfil = { navController.navigate(Rutas.PERFIL) },
+            )
+        }
+
+        // Perfil del usuario conectado: editar nombre y contraseña.
+        composable(Rutas.PERFIL) {
+            PerfilScreen(
+                usuario = usuario,
+                onGuardar = onActualizarPerfil,
+                onVolver = { navController.popBackStack() },
             )
         }
 

@@ -5,14 +5,16 @@ import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 
-// Base de datos local Room (SQLite). Registra las 3 tablas de la app.
+// Base de datos local Room (SQLite). Registra las 4 tablas de la app.
 // Si cambia una entidad hay que subir 'version'.
-@Database(entities = [SiloEntity::class, MovimientoEntity::class, SolicitudCamionEntity::class], version = 4, exportSchema = false)
+@Database(entities = [SiloEntity::class, MovimientoEntity::class, SolicitudCamionEntity::class, UsuarioEntity::class],
+    version = 5, exportSchema = false)
 abstract class AppDatabase : RoomDatabase() {
 
     abstract fun siloDao(): SiloDao
     abstract fun movimientoDao(): MovimientoDao
     abstract fun solicitudCamionDao(): SolicitudCamionDao
+    abstract fun usuarioDao(): UsuarioDao
 
     companion object {
         @Volatile

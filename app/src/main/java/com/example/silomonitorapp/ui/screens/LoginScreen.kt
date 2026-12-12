@@ -29,6 +29,7 @@ import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -36,10 +37,12 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -53,10 +56,19 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.silomonitorapp.domain.ValidadorFormularios
 import com.example.silomonitorapp.ui.theme.SiloMonitorAppTheme
+import kotlinx.coroutines.launch
 
 /** Inicio de sesión con validación por campo (IE 2.1.2) desacoplada en dominio (IE 2.2.1). */
 @Composable
-fun LoginScreen(onIngresar: (usuario: String, clave: String) -> String?) {
+fun LoginScreen(
+    onIngresar: suspend (usuario: String, clave: String) -> String?, // devuelve el error o null si entró
+    onIrARegistro: () -> Unit = {},
+    onIrARecuperar: () -> Unit = {},
+) {
+    // Permite llamar a la función 'suspend' del ViewModel desde el botón.
+    val scope = rememberCoroutineScope()
+    var cargando by remember { mutableStateOf(false) }
+
     // ESTADO de la pantalla: lo que escribe el usuario y los errores de cada campo.
     // 'remember' guarda el valor entre redibujos; 'rememberSaveable' además sobrevive al girar.
     var usuario by rememberSaveable { mutableStateOf("") }
@@ -81,10 +93,14 @@ fun LoginScreen(onIngresar: (usuario: String, clave: String) -> String?) {
         }
 
         // 2) Si los campos están completos, intenta iniciar sesión; si falla, muestra el error.
-        val resError = onIngresar(usuario, clave)
-        if (resError != null) {
-            errorGeneral = resError
-            clave = ""
+        scope.launch {
+            cargando = true
+            val resError = onIngresar(usuario, clave)
+            cargando = false
+            if (resError != null) {
+                errorGeneral = resError
+                clave = ""
+            }
         }
     }
 
@@ -233,14 +249,29 @@ fun LoginScreen(onIngresar: (usuario: String, clave: String) -> String?) {
 
                 Button(
                     onClick = ::ingresar,
+                    enabled = !cargando,
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(52.dp),
                     shape = MaterialTheme.shapes.medium,
                 ) {
-                    Icon(Icons.AutoMirrored.Filled.Login, contentDescription = null)
+                    if (cargando) {
+                        CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                    } else {
+                        Icon(Icons.AutoMirrored.Filled.Login, contentDescription = null)
+                    }
                     Spacer(Modifier.width(8.dp))
                     Text("Ingresar")
+                }
+
+                // Accesos a recuperación de contraseña y registro de usuarios.
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    TextButton(onClick = onIrARecuperar) { Text("¿Olvidaste tu contraseña?") }
+                    TextButton(onClick = onIrARegistro) { Text("Crear cuenta") }
                 }
             }
         }

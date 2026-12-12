@@ -74,6 +74,7 @@ fun SiloListScreen(
     solicitudesPendientes: Int = 0,
     sincronizando: Boolean = false,
     onSincronizar: () -> Unit = {},
+    onAbrirPerfil: () -> Unit = {},
 ) {
     // ESTADO: texto del buscador y filtro del semáforo seleccionado.
     var busqueda by rememberSaveable { mutableStateOf("") }
@@ -119,6 +120,9 @@ fun SiloListScreen(
                         Icon(Icons.Filled.Map, contentDescription = "Ver mapa")
                     }
                     if (usuario != null) {
+                        IconButton(onClick = onAbrirPerfil) {
+                            Icon(Icons.Filled.AccountCircle, contentDescription = "Mi perfil")
+                        }
                         IconButton(onClick = onCerrarSesion) {
                             Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = "Cerrar sesión")
                         }
