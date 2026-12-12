@@ -8,6 +8,8 @@ import com.example.silomonitorapp.data.local.UsuarioEntity
 import com.example.silomonitorapp.data.local.aDominio
 import com.example.silomonitorapp.domain.Rol
 import com.example.silomonitorapp.domain.Usuario
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /** Datos que llegan del formulario de registro. */
 data class DatosRegistro(
@@ -24,6 +26,7 @@ data class DatosRegistro(
  *  - Las cuentas viven en Room (tabla 'usuarios'), con la clave y la respuesta en SHA-256.
  *  - La sesión abierta (solo el nombre de usuario) se recuerda en SharedPreferences.
  * Las dos fuentes llegan por constructor para reemplazarlas por mocks en las pruebas.
+ * Todas las funciones 'suspend' corren en Dispatchers.IO para no congelar la pantalla.
  */
 class SesionRepository(
     private val preferencias: SharedPreferences,
@@ -37,33 +40,33 @@ class SesionRepository(
     )
 
     // La primera vez (tabla vacía) carga las 4 cuentas de prueba, una por rol.
-    suspend fun asegurarCuentasDemo() {
+    suspend fun asegurarCuentasDemo() = withContext(Dispatchers.IO) {
         if (usuarioDao.contar() == 0) usuarioDao.insertarTodos(UsuariosDemo.cuentasIniciales())
     }
 
     // Al abrir la app: si había una sesión guardada, devuelve ese usuario.
-    suspend fun usuarioGuardado(): Usuario? {
-        val guardado = preferencias.getString(CLAVE_USUARIO, null) ?: return null
+    suspend fun usuarioGuardado(): Usuario? = withContext(Dispatchers.IO) {
+        val guardado = preferencias.getString(CLAVE_USUARIO, null) ?: return@withContext null
         asegurarCuentasDemo()
-        return usuarioDao.buscar(guardado)?.aDominio()
+        usuarioDao.buscar(guardado)?.aDominio()
     }
 
     // LOGIN: busca la cuenta y compara el hash de la contraseña.
-    suspend fun iniciarSesion(usuario: String, clave: String): Usuario? {
+    suspend fun iniciarSesion(usuario: String, clave: String): Usuario? = withContext(Dispatchers.IO) {
         asegurarCuentasDemo()
-        val cuenta = usuarioDao.buscar(normalizar(usuario)) ?: return null
-        if (sha256(clave) != cuenta.hashClave) return null
+        val cuenta = usuarioDao.buscar(normalizar(usuario)) ?: return@withContext null
+        if (sha256(clave) != cuenta.hashClave) return@withContext null
         guardarSesion(cuenta.usuario)
-        return cuenta.aDominio()
+        cuenta.aDominio()
     }
 
     // REGISTRO: crea un OPERARIO de la granja elegida y deja la sesión iniciada.
     // Los roles con más privilegios (Supervisor, Jefatura, Admin) no se pueden auto-asignar.
-    suspend fun registrar(datos: DatosRegistro): Result<Usuario> {
+    suspend fun registrar(datos: DatosRegistro): Result<Usuario> = withContext(Dispatchers.IO) {
         asegurarCuentasDemo()
         val usuario = normalizar(datos.usuario)
         if (usuarioDao.buscar(usuario) != null) {
-            return Result.failure(Exception("El usuario '$usuario' ya existe."))
+            return@withContext Result.failure(Exception("El usuario '$usuario' ya existe."))
         }
         val nueva = UsuarioEntity(
             usuario = usuario,
@@ -76,25 +79,26 @@ class SesionRepository(
         )
         usuarioDao.insertar(nueva)
         guardarSesion(usuario)
-        return Result.success(nueva.aDominio())
+        Result.success(nueva.aDominio())
     }
 
     // RECUPERACIÓN paso 1: devuelve la pregunta de seguridad del usuario (null si no existe).
-    suspend fun preguntaDe(usuario: String): String? {
+    suspend fun preguntaDe(usuario: String): String? = withContext(Dispatchers.IO) {
         asegurarCuentasDemo()
-        return usuarioDao.buscar(normalizar(usuario))?.preguntaSeguridad
+        usuarioDao.buscar(normalizar(usuario))?.preguntaSeguridad
     }
 
     // RECUPERACIÓN paso 2: si la respuesta coincide, guarda la contraseña nueva.
-    suspend fun restablecerClave(usuario: String, respuesta: String, nuevaClave: String): Result<Unit> {
-        val cuenta = usuarioDao.buscar(normalizar(usuario))
-            ?: return Result.failure(Exception("No existe una cuenta con ese usuario."))
-        if (sha256(normalizar(respuesta)) != cuenta.hashRespuesta) {
-            return Result.failure(Exception("La respuesta de seguridad no es correcta."))
+    suspend fun restablecerClave(usuario: String, respuesta: String, nuevaClave: String): Result<Unit> =
+        withContext(Dispatchers.IO) {
+            val cuenta = usuarioDao.buscar(normalizar(usuario))
+                ?: return@withContext Result.failure(Exception("No existe una cuenta con ese usuario."))
+            if (sha256(normalizar(respuesta)) != cuenta.hashRespuesta) {
+                return@withContext Result.failure(Exception("La respuesta de seguridad no es correcta."))
+            }
+            usuarioDao.actualizar(cuenta.copy(hashClave = sha256(nuevaClave)))
+            Result.success(Unit)
         }
-        usuarioDao.actualizar(cuenta.copy(hashClave = sha256(nuevaClave)))
-        return Result.success(Unit)
-    }
 
     // PERFIL: cambia el nombre y, si viene, la contraseña. Siempre pide la contraseña actual.
     suspend fun actualizarPerfil(
@@ -102,18 +106,18 @@ class SesionRepository(
         nombre: String,
         claveActual: String,
         nuevaClave: String?,
-    ): Result<Usuario> {
+    ): Result<Usuario> = withContext(Dispatchers.IO) {
         val cuenta = usuarioDao.buscar(usuario)
-            ?: return Result.failure(Exception("La cuenta ya no existe."))
+            ?: return@withContext Result.failure(Exception("La cuenta ya no existe."))
         if (sha256(claveActual) != cuenta.hashClave) {
-            return Result.failure(Exception("La contraseña actual no es correcta."))
+            return@withContext Result.failure(Exception("La contraseña actual no es correcta."))
         }
         val actualizada = cuenta.copy(
             nombre = nombre.trim(),
             hashClave = if (nuevaClave.isNullOrBlank()) cuenta.hashClave else sha256(nuevaClave),
         )
         usuarioDao.actualizar(actualizada)
-        return Result.success(actualizada.aDominio())
+        Result.success(actualizada.aDominio())
     }
 
     // Borra la sesión guardada (botón salir).

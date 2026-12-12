@@ -10,8 +10,6 @@ import com.example.silomonitorapp.data.sesion.UsuariosDemo
 import com.example.silomonitorapp.domain.Rol
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
-import io.mockk.coEvery
-import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
@@ -22,6 +20,7 @@ import org.junit.jupiter.api.Test
 
 // PRUEBAS UNITARIAS de SesionRepository: login, registro, recuperación de contraseña y perfil.
 // Qué se mockea: UsuarioDao (Room) y SharedPreferences (sesión recordada).
+// El DAO tiene funciones normales (no suspend), por eso se usa every/verify y no coEvery.
 // Qué se prueba: los hashes, las reglas (usuario repetido, respuesta incorrecta...) y qué se guarda.
 class SesionRepositoryTest {
 
@@ -54,9 +53,9 @@ class SesionRepositoryTest {
         every { preferencias.edit() } returns editor
         every { editor.putString(any(), any()) } returns editor
         every { editor.remove(any()) } returns editor
-        coEvery { dao.contar() } returns 5
-        coEvery { dao.buscar(any()) } returns null
-        coEvery { dao.buscar("ana.perez") } returns ana
+        every { dao.contar() } returns 5
+        every { dao.buscar(any()) } returns null
+        every { dao.buscar("ana.perez") } returns ana
         repository = SesionRepository(preferencias, dao)
     }
 
@@ -84,18 +83,18 @@ class SesionRepositoryTest {
 
     @Test
     fun `la primera vez carga las 4 cuentas de prueba`() = runTest {
-        coEvery { dao.contar() } returns 0
+        every { dao.contar() } returns 0
 
         repository.iniciarSesion("admin", "Admin2026!")
 
-        coVerify { dao.insertarTodos(match { lista -> lista.size == 4 && lista.any { it.usuario == "admin" } }) }
+        verify { dao.insertarTodos(match { lista -> lista.size == 4 && lista.any { it.usuario == "admin" } }) }
     }
 
     @Test
     fun `si ya hay cuentas no vuelve a cargar las de prueba`() = runTest {
         repository.iniciarSesion("ana.perez", "Clave2026")
 
-        coVerify(exactly = 0) { dao.insertarTodos(any()) }
+        verify(exactly = 0) { dao.insertarTodos(any()) }
     }
 
     // ---------- Registro ----------
@@ -103,7 +102,7 @@ class SesionRepositoryTest {
     @Test
     fun `registrar crea un operario con clave y respuesta en hash y deja la sesion iniciada`() = runTest {
         val guardada = slot<UsuarioEntity>()
-        coEvery { dao.insertar(capture(guardada)) } returns Unit
+        every { dao.insertar(capture(guardada)) } returns Unit
 
         val resultado = repository.registrar(datos)
 
@@ -121,7 +120,7 @@ class SesionRepositoryTest {
         val resultado = repository.registrar(datos.copy(usuario = "ana.perez"))
 
         resultado.exceptionOrNull()?.message shouldContain "ya existe"
-        coVerify(exactly = 0) { dao.insertar(any()) }
+        verify(exactly = 0) { dao.insertar(any()) }
     }
 
     // ---------- Recuperación de contraseña ----------
@@ -135,7 +134,7 @@ class SesionRepositoryTest {
     @Test
     fun `restablecer con la respuesta correcta guarda la clave nueva`() = runTest {
         val actualizada = slot<UsuarioEntity>()
-        coEvery { dao.actualizar(capture(actualizada)) } returns 1
+        every { dao.actualizar(capture(actualizada)) } returns 1
 
         repository.restablecerClave("ana.perez", "  Melipilla ", "Otra2026").isSuccess shouldBe true
 
@@ -146,7 +145,7 @@ class SesionRepositoryTest {
     fun `restablecer con respuesta incorrecta falla y no cambia nada`() = runTest {
         repository.restablecerClave("ana.perez", "santiago", "Otra2026")
             .exceptionOrNull()?.message shouldContain "no es correcta"
-        coVerify(exactly = 0) { dao.actualizar(any()) }
+        verify(exactly = 0) { dao.actualizar(any()) }
     }
 
     @Test
@@ -159,7 +158,7 @@ class SesionRepositoryTest {
     @Test
     fun `actualizar perfil cambia nombre y clave`() = runTest {
         val actualizada = slot<UsuarioEntity>()
-        coEvery { dao.actualizar(capture(actualizada)) } returns 1
+        every { dao.actualizar(capture(actualizada)) } returns 1
 
         val resultado = repository.actualizarPerfil("ana.perez", " Ana María Pérez ", "Clave2026", "Nueva2027")
 
@@ -168,9 +167,9 @@ class SesionRepositoryTest {
     }
 
     @Test
-    fun `actualizar perfil sin clave nueva conserva la contraseña`() = runTest {
+    fun `actualizar perfil sin clave nueva conserva la clave anterior`() = runTest {
         val actualizada = slot<UsuarioEntity>()
-        coEvery { dao.actualizar(capture(actualizada)) } returns 1
+        every { dao.actualizar(capture(actualizada)) } returns 1
 
         repository.actualizarPerfil("ana.perez", "Ana", "Clave2026", null).isSuccess shouldBe true
 
@@ -181,7 +180,7 @@ class SesionRepositoryTest {
     fun `actualizar perfil con la clave actual incorrecta falla`() = runTest {
         repository.actualizarPerfil("ana.perez", "Ana", "mala", null)
             .exceptionOrNull()?.message shouldContain "contraseña actual"
-        coVerify(exactly = 0) { dao.actualizar(any()) }
+        verify(exactly = 0) { dao.actualizar(any()) }
     }
 
     @Test
