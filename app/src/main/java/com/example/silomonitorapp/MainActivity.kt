@@ -8,17 +8,20 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.core.content.ContextCompat
 import com.example.silomonitorapp.notificaciones.NotificadorAlertas
+import com.example.silomonitorapp.ui.navigation.AccesoNavHost
 import com.example.silomonitorapp.ui.navigation.AppNavHost
-import com.example.silomonitorapp.ui.screens.LoginScreen
 import com.example.silomonitorapp.ui.theme.SiloMonitorAppTheme
 import com.example.silomonitorapp.ui.viewmodel.SesionViewModel
 import com.example.silomonitorapp.ui.viewmodel.SiloViewModel
@@ -55,16 +58,24 @@ class MainActivity : ComponentActivity() {
                     color = MaterialTheme.colorScheme.background
                 ) {
                     val usuario by sesionViewModel.usuario.collectAsState()
+                    val listo by sesionViewModel.listo.collectAsState()
                     val actual = usuario
-                    if (actual == null) {
-                        LoginScreen(onIngresar = sesionViewModel::iniciarSesion)
-                    } else {
+                    when {
+                        // Mientras se revisa si había una sesión guardada en Room.
+                        !listo -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            CircularProgressIndicator()
+                        }
+                        // Sin sesión: login, registro y recuperación de contraseña.
+                        actual == null -> AccesoNavHost(sesionViewModel)
                         // Navegación nueva por cada sesión: al cambiar de usuario no queda historial del anterior
-                        key(actual.usuario) {
+                        else -> key(actual.usuario) {
                             AppNavHost(
                                 viewModel = viewModel,
                                 usuario = actual,
                                 onCerrarSesion = sesionViewModel::cerrarSesion,
+                                onActualizarPerfil = { nombre, claveActual, nuevaClave ->
+                                    sesionViewModel.actualizarPerfil(nombre, claveActual, nuevaClave)
+                                },
                             )
                         }
                     }

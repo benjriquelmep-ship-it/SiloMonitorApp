@@ -1,5 +1,6 @@
 package com.example.silomonitorapp.data.sesion
 
+import com.example.silomonitorapp.data.local.UsuarioEntity
 import com.example.silomonitorapp.domain.Rol
 import com.example.silomonitorapp.domain.Usuario
 import java.security.MessageDigest
@@ -42,6 +43,22 @@ object UsuariosDemo {
 
     // Busca un usuario por nombre (se usa al restaurar la sesión guardada).
     fun buscar(usuario: String): Usuario? = cuentas.firstOrNull { it.usuario.usuario == usuario }?.usuario
+
+    /** Pregunta de seguridad de las cuentas de prueba. La respuesta es "ariztia". */
+    const val PREGUNTA_DEMO = "Palabra de recuperación de la cuenta de prueba"
+
+    /** Las 4 cuentas de prueba como filas de Room (se cargan la primera vez que se abre la app). */
+    fun cuentasIniciales(): List<UsuarioEntity> = cuentas.map { c ->
+        UsuarioEntity(
+            usuario = c.usuario.usuario,
+            nombre = c.usuario.nombre,
+            rol = c.usuario.rol.name,
+            granjas = c.usuario.granjasPermitidas?.joinToString(";"),
+            hashClave = c.hashClave,
+            preguntaSeguridad = PREGUNTA_DEMO,
+            hashRespuesta = sha256("ariztia"),
+        )
+    }
 
     // Convierte la contraseña en un hash SHA-256 para compararla sin guardarla en texto plano.
     internal fun sha256(texto: String): String =
