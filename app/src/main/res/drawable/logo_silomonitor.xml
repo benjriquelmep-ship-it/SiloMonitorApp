@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Logo SiloMonitor para el login: el mismo silo del ícono, en rojo sobre círculo blanco. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="96dp"
+    android:height="96dp"
+    android:viewportWidth="72"
+    android:viewportHeight="72">
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M36,0 A36,36 0 1,1 35.99,0 Z" />
+    <path
+        android:fillColor="#C62828"
+        android:pathData="M34,9h4v4h-4z" />
+    <path
+        android:fillColor="#C62828"
+        android:pathData="M19,24 A17,12 0 0,1 53,24 Z" />
+    <path
+        android:fillColor="#C62828"
+        android:pathData="M20,26h32v30h-32z" />
+    <path
+        android:fillColor="#FFF3E0"
+        android:pathData="M25,30h22v22h-22z" />
+    <path
+        android:fillColor="#FBC02D"
+        android:pathData="M25,40h22v12h-22z" />
+    <path
+        android:fillColor="#C62828"
+        android:pathData="M41,34h6v1.6h-6z M43,39h4v1.6h-4z M41,44h6v1.6h-6z M43,49h4v1.6h-4z" />
+    <path
+        android:fillColor="#C62828"
+        android:pathData="M17,56h38v4h-38z M22,60h4v4h-4z M46,60h4v4h-4z" />
+</vector>
