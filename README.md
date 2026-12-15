@@ -256,11 +256,20 @@ El reporte de cobertura mide la **lógica** (ViewModels, repositorios, dominio, 
 
 ### 📦 APK firmado
 
-1. Se creó la llave de firma digital (`silomonitor-release.jks`, alias `silomonitor_key`) desde Android Studio (**Build → Generate Signed App Bundle / APK…**) y se resguardó fuera del repositorio (`C:\Users\benja\silomonitor-release.jks`).
-2. Se configuró `signingConfigs` (`release`) en `app/build.gradle.kts` leyendo la ruta y credenciales (`STORE_FILE`, `STORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`) desde `local.properties`.
-3. Se compiló el ejecutable firmado con `./gradlew assembleRelease` y se dejó disponible en **`app/release/app-release.apk`**.
+| Elemento | Ubicación |
+|---|---|
+| APK firmado | **`app/release/app-release.apk`** |
+| Llave de firma (`.jks`) | **`app/keystore/silomonitor-release.jks`** (alias `silomonitor_key`) |
+| Credenciales de la llave | `app/keystore/keystore.properties` |
+| Configuración de firma | `signingConfigs { release }` en `app/build.gradle.kts` |
 
-> Por seguridad, tanto `local.properties` como los archivos `*.jks` y `*.keystore` están excluidos en `.gitignore` y **no** se suben al repositorio.
+Pasos con que se generó:
+1. Se creó la llave desde Android Studio (**Build → Generate Signed App Bundle / APK… → Create new…**): formato PKCS12, alias `silomonitor_key`, válida hasta 2051.
+2. `app/build.gradle.kts` lee la ruta y las credenciales desde `app/keystore/keystore.properties` y firma la variante `release` (si `local.properties` trae `STORE_FILE`, se usa esa llave en su lugar).
+3. Se compila el ejecutable firmado con `./gradlew assembleRelease` y se copia a `app/release/app-release.apk`.
+4. La firma se puede comprobar con `apksigner verify --print-certs app/release/app-release.apk`.
+
+> Por pedido de la pauta, el `.jks` y su configuración quedan en el repositorio para que cualquiera pueda volver a generar el APK firmado. En un proyecto real la llave y sus contraseñas se guardan fuera del repositorio.
 
 Captura del APK firmado y del archivo `.jks`:
 
