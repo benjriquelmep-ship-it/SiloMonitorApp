@@ -8,33 +8,21 @@ object ReglasTerreno {
 
     /**
      * Calcula el nuevo nivel del silo tras una carga o un consumo.
-     * Falla si la cantidad no es válida, si hay sobrellenado o si el saldo queda negativo.
+     * Usa POLIMORFISMO: crea una Carga o un Consumo (subclases de OperacionStock) y llama a
+     * aplicar(), que cada una resuelve a su manera. Las excepciones de negocio
+     * (ErrorReglaTerreno) se capturan y se devuelven como Result.failure con su mensaje.
      */
     fun calcularNuevoNivel(
         nivelActual: Double,
         capacidadMaxima: Double,
         cantidadKg: Double,
         esCarga: Boolean
-    ): Result<Double> {
-        if (cantidadKg <= 0) {
-            return Result.failure(IllegalArgumentException("La cantidad debe ser mayor a 0 kg."))
+    ): Result<Double> =
+        try {
+            Result.success(OperacionStock.crear(esCarga, cantidadKg).aplicar(nivelActual, capacidadMaxima))
+        } catch (e: ErrorReglaTerreno) {
+            Result.failure(e)
         }
-
-        val nuevoNivel = if (esCarga) nivelActual + cantidadKg else nivelActual - cantidadKg
-
-        // Regla 1: Bloqueo de Sobrellenado
-        if (nuevoNivel > capacidadMaxima) {
-            val exceso = nuevoNivel - capacidadMaxima
-            return Result.failure(IllegalStateException("Bloqueo de Sobrellenado: Excede la capacidad por ${exceso.toInt()} kg."))
-        }
-
-        // Regla 2: Prevención de Saldo Negativo
-        if (nuevoNivel < 0) {
-            return Result.failure(IllegalStateException("Prevención de Saldo Negativo: Stock insuficiente (${nivelActual.toInt()} kg disponibles)."))
-        }
-
-        return Result.success(nuevoNivel)
-    }
 
     /**
      * Valida los datos maestros de un silo antes de darlo de alta o editarlo.

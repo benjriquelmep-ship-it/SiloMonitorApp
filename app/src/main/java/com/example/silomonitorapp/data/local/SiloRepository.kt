@@ -9,6 +9,7 @@ import com.example.silomonitorapp.data.remote.SolicitudApiService
 import com.example.silomonitorapp.data.remote.aDto
 import com.example.silomonitorapp.data.remote.aEntidad
 import com.example.silomonitorapp.data.remote.aRequest
+import com.example.silomonitorapp.domain.OperacionStock
 import com.example.silomonitorapp.domain.ReglasTerreno
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
@@ -180,7 +181,8 @@ class SiloRepository(
         val nivelLocal = ReglasTerreno.calcularNuevoNivel(silo.nivelActual, silo.capacidadMaxima, cantidadKg, esCarga)
             .getOrElse { return@withContext Result.failure(it) }
 
-        val tipo = if (esCarga) "CARGA" else "CONSUMO"
+        // El tipo lo entrega la subclase (Carga o Consumo): "CARGA" o "CONSUMO".
+        val tipo = OperacionStock.crear(esCarga, cantidadKg).tipo
         val fecha = System.currentTimeMillis()
 
         // 3) Envía el movimiento al microservicio (POST /api/silos/{id}/movimientos).
