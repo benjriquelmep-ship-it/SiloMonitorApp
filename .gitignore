@@ -15,3 +15,5 @@
 local.properties
 *.jks
 *.keystore
+# Excepción pedida por la pauta del EFT: la llave de firma del proyecto va en el repositorio.
+!app/keystore/silomonitor-release.jks

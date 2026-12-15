@@ -47,14 +47,24 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    // FIRMA DEL APK RELEASE: lee el .jks y sus credenciales desde app/keystore/keystore.properties
+    // (incluidos en el repositorio, como pide la pauta). Si local.properties trae STORE_FILE,
+    // esa configuración tiene prioridad (por ejemplo, para usar otra llave en un PC).
+    val firma = Properties().apply {
+        val archivo = file("keystore/keystore.properties")
+        if (archivo.exists()) archivo.inputStream().use { load(it) }
+    }
+    fun datoFirma(local: String, propio: String): String? =
+        localProperties.getProperty(local) ?: firma.getProperty(propio)
+
     signingConfigs {
         create("release") {
-            val rutaKeystore = localProperties.getProperty("STORE_FILE")
+            val rutaKeystore = datoFirma("STORE_FILE", "storeFile")
             if (!rutaKeystore.isNullOrBlank()) {
                 storeFile = file(rutaKeystore)
-                storePassword = localProperties.getProperty("STORE_PASSWORD", "")
-                keyAlias = localProperties.getProperty("KEY_ALIAS", "")
-                keyPassword = localProperties.getProperty("KEY_PASSWORD", "")
+                storePassword = datoFirma("STORE_PASSWORD", "storePassword")
+                keyAlias = datoFirma("KEY_ALIAS", "keyAlias")
+                keyPassword = datoFirma("KEY_PASSWORD", "keyPassword")
             }
         }
     }
@@ -65,8 +75,7 @@ android {
             enableUnitTestCoverage = true
         }
         release {
-            val rutaKeystore = localProperties.getProperty("STORE_FILE")
-            if (!rutaKeystore.isNullOrBlank()) {
+            if (signingConfigs.getByName("release").storeFile != null) {
                 signingConfig = signingConfigs.getByName("release")
             }
             isMinifyEnabled = false
