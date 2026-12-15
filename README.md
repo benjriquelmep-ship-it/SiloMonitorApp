@@ -80,6 +80,16 @@ En faenas de crianza y engorde avícola distribuidas geográficamente, el agotam
 ### 9. Clima en la Ubicación del Silo (API externa)
 * La ficha técnica muestra el clima actual en las coordenadas GPS del silo (temperatura, humedad, viento y precipitación), consultado a la API pública **Open-Meteo**, con una recomendación para la descarga del camión (por ejemplo, evitar descargar con lluvia).
 
+### 10. Cuentas de Usuario: Registro, Recuperación y Perfil
+* **Registro de usuarios:** formulario con validación por campo (íconos y mensajes de error) que crea una cuenta de **Operario** para la granja elegida. Los roles con más privilegios (Supervisor, Jefatura, Administrador) los asigna la empresa y no se pueden auto-asignar.
+* **Recuperación de contraseña:** en dos pasos: el usuario escribe su nombre de usuario, responde su **pregunta de seguridad** y elige una contraseña nueva.
+* **Mi perfil:** desde el ícono de cuenta de la lista de silos se ve el usuario, su rol y sus granjas, y se puede cambiar el nombre y la contraseña (siempre pide la contraseña actual).
+* Las cuentas se guardan en **Room** (tabla `usuarios`) con la contraseña y la respuesta de seguridad en **hash SHA-256**; la sesión abierta se recuerda en `SharedPreferences`.
+
+### 11. Personalización Visual
+* **Logo propio:** un silo con su nivel de alimento sobre el rojo corporativo, usado como ícono adaptativo de la app (`res/drawable/ic_launcher_*.xml`) y en la pantalla de inicio de sesión (`res/drawable/logo_silomonitor.xml`).
+* Paleta corporativa Ariztía (`ui/theme/Color.kt`), nombre de la app **SiloMonitor** y animaciones en la navegación (deslizamiento), en los mensajes de error (`AnimatedVisibility`) y en el nivel de los silos.
+
 ---
 
 ## 🔐 Control de Acceso Basado en Roles (RBAC)
@@ -107,6 +117,8 @@ Las credenciales locales están aseguradas con cifrado de contraseñas mediante 
 | `supervisor` | `Supervisor2026!` | Supervisor | Granja El Paico y Granja Pomaire |
 | `jefatura` | `Jefatura2026!` | Jefatura | Global (Todas las granjas) |
 | `admin` | `Admin2026!` | Administrador | Global (Acceso total) |
+
+Para probar la **recuperación de contraseña** con estas cuentas, la respuesta de seguridad es **`ariztia`**. También se pueden crear cuentas nuevas desde **Crear cuenta** en el inicio de sesión.
 
 ---
 
@@ -155,6 +167,22 @@ La app sigue los patrones **MVVM (Model-View-ViewModel)** y **Repository** con e
 ### Paquetes de cada microservicio (`backend/ms-silos`, `backend/ms-solicitudes`)
 
 `model` (entidades JPA) · `repository` (Spring Data JPA) · `service` (reglas de negocio) · `controller` (endpoints REST) · `dto` (cuerpos de petición con validaciones) · `exception` (errores → `{"error": "mensaje"}`) · `config` (datos iniciales).
+
+---
+
+## 🧩 Programación Orientada a Objetos
+
+Las operaciones sobre el stock de un silo están modeladas con **herencia y polimorfismo** en `domain/OperacionStock.kt`:
+
+| Concepto | Dónde se aplica |
+|---|---|
+| **Clase abstracta** | `OperacionStock`: define `tipo`, `etiqueta` y el método común `aplicar(stock, capacidad)` (método plantilla) |
+| **Herencia** | `Carga` y `Consumo` heredan de `OperacionStock` |
+| **Polimorfismo** | Cada subclase sobrescribe (`override`) `calcular()` y `validar()`: la carga suma y no deja pasar la capacidad; el consumo resta y no deja el stock negativo. `ReglasTerreno` y `SiloRepository` llaman a `aplicar()` sin saber cuál de las dos es |
+| **Excepciones propias** | Jerarquía `ErrorReglaTerreno` → `CantidadInvalidaException`, `SobrellenadoException`, `SaldoNegativoException`, capturadas con `try/catch` en `ReglasTerreno` |
+| **Fábrica** | `OperacionStock.crear(esCarga, kg)` devuelve la subclase correcta |
+
+También se usan **interfaces** implementadas por las librerías (servicios Retrofit y DAOs de Room), `sealed interface` para los estados de la UI (`EstadoClima`) y clases de datos (`data class`) para entidades y DTOs.
 
 ---
 
@@ -227,7 +255,7 @@ Prueba rápida: abrir `http://localhost:8080/api/silos` y `http://localhost:8081
 
 | Módulo | Herramientas | Qué se prueba |
 |---|---|---|
-| App (`app/src/test`) | JUnit 5 + JUnit 4, MockK, Kotest, Coroutines Test | ViewModels (`SiloViewModel`, `SesionViewModel`, `ClimaViewModel`), repositorios (`SiloRepository`, solicitudes, `ClimaRepository`), DTOs, modelos de UI y reglas de dominio |
+| App (`app/src/test`, 171 pruebas) | JUnit 5 + JUnit 4, MockK, Kotest, Coroutines Test | ViewModels (`SiloViewModel`, `SesionViewModel`, `ClimaViewModel`), repositorios (`SiloRepository`, solicitudes, `SesionRepository`, `ClimaRepository`), DTOs, modelos de UI, reglas de dominio y la jerarquía `OperacionStock` |
 | `ms-silos` / `ms-solicitudes` | JUnit 5 + Mockito | Reglas de negocio de cada `Service` |
 
 Las APIs (Retrofit) y Room se reemplazan por **mocks**, por lo que las pruebas no necesitan internet, microservicios encendidos ni emulador.
@@ -241,16 +269,16 @@ cd backend/ms-solicitudes && mvn test
 
 El reporte de cobertura mide la **lógica** (ViewModels, repositorios, dominio, DTOs y modelos) y excluye el código generado (R, BuildConfig, Room `*_Impl`), las pantallas Compose (se prueban con `androidTest`) y las clases que solo envuelven APIs de Android (Activity, notificaciones, PDF/CSV, Firestore).
 
-**Resultado (JaCoCo): 94 % de líneas, 88 % de instrucciones y 84 % de ramas** — supera el mínimo de 80 %.
+**Resultado (JaCoCo): 94 % de líneas, 89 % de instrucciones y 86 % de ramas** — supera el mínimo de 80 %.
 
 | Paquete | Líneas cubiertas |
 |---|---|
 | `data.local` | 89 % |
-| `ui.viewmodel` | 97 % |
+| `ui.viewmodel` | 96 % |
 | `data.remote` | 92 % |
-| `domain` | 98 % |
+| `domain` | 99 % |
 | `ui.model` | 100 % |
-| `data.sesion` | 100 % |
+| `data.sesion` | 96 % |
 
 ---
 
@@ -285,4 +313,27 @@ Captura del APK firmado y del archivo `.jks`:
 | Integrante | Responsabilidades principales |
 |---|---|
 | Benjamín Riquelme | Arquitectura base MVVM, persistencia local con Room (offline-first) y respaldo en Firebase Firestore, microservicio `ms-silos` (Spring Boot + MySQL) y consumo con Retrofit, recursos nativos (escáner QR con CameraX/ML Kit, cámara de evidencia, Google Maps + GPS y notificaciones), pantallas principales y exportación de reportes PDF/CSV, pruebas unitarias e instrumentadas (Compose UI), configuración de firma digital en Gradle y generación del APK firmado |
-| Aileen Oyaneder | Consumo de la API externa Open-Meteo con Retrofit, microservicio `ms-solicitudes`, integración de la app con `ms-solicitudes` (offline-first), pruebas unitarias y cobertura JaCoCo, documentación (README) |
+| Aileen Oyaneder | Consumo de la API externa Open-Meteo con Retrofit, microservicio `ms-solicitudes`, integración de la app con `ms-solicitudes` (offline-first), registro de usuarios, recuperación de contraseña y perfil, modelo POO de operaciones de stock (herencia y polimorfismo), logo propio, firma del APK en el repositorio, pruebas unitarias y cobertura JaCoCo, documentación (README) |
+
+### Evidencia de trabajo colaborativo (commits por persona)
+
+Conteo de commits en `master` (incluye los merges de Pull Requests). Se puede comprobar en GitHub → **Insights → Contributors** o con `git shortlog -sn`.
+
+| Integrante | Cuentas de Git | Commits |
+|---|---|---|
+| Aileen Oyaneder | `aoyan`, `krhisteel` | 82 |
+| Benjamín Riquelme | `benjriquelmep-ship-it`, `benjaminRiquelme` | 31 |
+
+Pull Requests integrados a `master` (rama → funcionalidad):
+
+| PR | Rama | Funcionalidad |
+|---|---|---|
+| #3 – #11 | `feature/ui-roles`, `feature/login-roles`, `fix/firebase-plugin`, `docs/*`, `fix/revision-rubrica`, `feature/ms-silos`, `feature/testing` | Base de la app: interfaz, login y roles, Firebase, microservicio `ms-silos`, primeras pruebas |
+| #12 | `feature/api-clima` | API externa Open-Meteo |
+| #13 | `feature/ms-solicitudes` | Microservicio `ms-solicitudes` |
+| #14 | `docs/readme` | README con arquitectura y endpoints |
+| #15 | `test/cobertura` | Pruebas y cobertura ≥ 80 % |
+| #16 | `feature/cuentas-usuario` | Registro, recuperación de contraseña y perfil |
+| #17 | `feature/poo-operaciones` | Herencia y polimorfismo (`OperacionStock`) |
+| #18 | `feature/logo` | Logo propio |
+| #19 – #20 | `feature/firma-jks` | `.jks` y configuración de firma en el repositorio, APK firmado |
