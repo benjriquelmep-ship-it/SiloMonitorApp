@@ -1,4 +1,4 @@
-# SiloMonitorApp 🌾🚜
+﻿# SiloMonitorApp 🌾🚜
 
 **SiloMonitorApp** es una plataforma móvil nativa para Android desarrollada en Kotlin y Jetpack Compose, concebida para el monitoreo georreferenciado, la trazabilidad operacional y la optimización de la reposición de alimento en tolvas y silos agroindustriales (caso de estudio **Empresas Ariztía**).
 
@@ -307,7 +307,7 @@ Captura del APK firmado y del archivo `.jks`:
 
 ## 📋 Planificación (Trello) y control de versiones
 
-* **Tablero Trello:** [PEGAR AQUÍ EL ENLACE AL TABLERO TRELLO]
+* **Tablero Trello:** https://trello.com/b/dJNYfExb/silomonitorapp-dsy1105
 * **GitHub:** trabajo por ramas (`feature/*`, `test/*`, `docs/*`) integradas a `master` mediante Pull Requests.
 
 | Integrante | Responsabilidades principales |
