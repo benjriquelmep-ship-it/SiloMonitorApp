@@ -24,7 +24,7 @@
 
         <meta-data
             android:name="com.google.android.geo.API_KEY"
-            android:value="AIzaSyBb•••••••••••••••••••••••••••••••" />
+            android:value="${MAPS_API_KEY}" />
 
         <!-- Descarga el modelo de lectura QR de Play Services al instalar la app -->
         <meta-data

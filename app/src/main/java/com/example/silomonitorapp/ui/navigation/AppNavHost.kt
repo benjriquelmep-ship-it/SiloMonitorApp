@@ -317,6 +317,7 @@ fun AppNavHost(
                             PackageManager.PERMISSION_GRANTED
                     if (tienePermiso) abrirCamara() else pedirPermisoCamara.launch(Manifest.permission.CAMERA)
                 },
+                fotoUri = fotoUri,
             )
         }
 
