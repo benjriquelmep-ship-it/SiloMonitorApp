@@ -315,14 +315,14 @@ Captura del APK firmado y del archivo `.jks`:
 | Benjamín Riquelme | Arquitectura base MVVM, persistencia local con Room (offline-first) y respaldo en Firebase Firestore, microservicio `ms-silos` (Spring Boot + MySQL) y consumo con Retrofit, recursos nativos (escáner QR con CameraX/ML Kit, cámara de evidencia, Google Maps + GPS y notificaciones), pantallas principales y exportación de reportes PDF/CSV, pruebas unitarias e instrumentadas (Compose UI), configuración de firma digital en Gradle y generación del APK firmado |
 | Aileen Oyaneder | Consumo de la API externa Open-Meteo con Retrofit, microservicio `ms-solicitudes`, integración de la app con `ms-solicitudes` (offline-first), registro de usuarios, recuperación de contraseña y perfil, modelo POO de operaciones de stock (herencia y polimorfismo), logo propio, firma del APK en el repositorio, pruebas unitarias y cobertura JaCoCo, documentación (README) |
 
-### Evidencia de trabajo colaborativo (commits por persona)
+### Evidencia de trabajo colaborativo
 
-Conteo de commits en `master` (incluye los merges de Pull Requests). Se puede comprobar en GitHub → **Insights → Contributors** o con `git shortlog -sn`.
+El detalle de commits y merges en `master` se puede revisar en GitHub → **Insights → Contributors** o con `git shortlog -sn`.
 
-| Integrante | Cuentas de Git | Commits |
-|---|---|---|
-| Aileen Oyaneder | `aoyan`, `krhisteel` | 82 |
-| Benjamín Riquelme | `benjriquelmep-ship-it`, `benjaminRiquelme` | 31 |
+| Integrante | Cuentas de Git |
+|---|---|
+| Aileen Oyaneder | `aoyan`, `krhisteel` |
+| Benjamín Riquelme | `benjriquelmep-ship-it`, `benjaminRiquelme` |
 
 Pull Requests integrados a `master` (rama → funcionalidad):
 
